@@ -1,0 +1,62 @@
+# Model arguments
+model_name_or_path: Qwen/Qwen3-1.5B
+model_revision: main
+torch_dtype: bfloat16
+attn_implementation: flash_attention_2
+
+# Data training arguments
+dataset_name: mlxha/medmcqa-grpo
+dataset_train_split: "train"
+dataset_test_split: "validation"
+system_prompt: "You are a helpful AI Assistant, designed to provided well-reasoned and detailed responses. You FIRST think about the reasoning process as an internal monologue and then provide the user with the answer. The reasoning process and answer are enclosed within <think> </think> and <answer> </answer> tags, respectively. Respond in the following format: <think>\nreasoning process here\n</think>\n<answer>\nX is the correct answer.\n</answer>"
+chat_template: "{% if not add_generation_prompt is defined %}{% set add_generation_prompt = false %}{% endif %}{% set ns = namespace(system_prompt='') %}{%- for message in messages %}{%- if message['role'] == 'system' %}{% set ns.system_prompt = message['content'] %}{%- endif %}{%- endfor %}{{bos_token}}{{ns.system_prompt}}{%- for message in messages %}{%- if message['role'] == 'user' %}{{'\n\nmessage['content']}}{%- endif %}{%- if message['role'] == 'assistant' and message['content'] is not none %}{{'\n\n' + message['content']}}{%- endif %}{%- endfor %}{% if add_generation_prompt %}{{'\n\n'}}{%endif%}"
+dataset_prompt_column: "problem"
+
+# GRPO trainer config
+bf16: true
+use_vllm: true
+vllm_device: auto
+vllm_gpu_memory_utilization: 0.7
+do_eval: true
+eval_strategy: steps
+eval_steps: 200
+gradient_accumulation_steps: 8  # Increased for single GPU
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+hub_model_id: your-username/Qwen3-1.5B-GRPO-medmcqa
+hub_strategy: every_save
+learning_rate: 3.0e-06
+log_completions: true
+log_level: info
+logging_first_step: true
+logging_steps: 5
+logging_strategy: steps
+lr_scheduler_type: cosine
+max_prompt_length: 512
+max_completion_length: 2048
+max_steps: -1
+num_generations: 4  # Reduced for single GPU
+num_train_epochs: 0.5
+output_dir: data/Qwen3-1.5B-GRPO-medmcqa
+overwrite_output_dir: true
+per_device_eval_batch_size: 8  # Reduced for single GPU
+per_device_train_batch_size: 8  # Reduced for single GPU
+push_to_hub: true
+report_to:
+- wandb
+wandb_project: medical-reasoning
+wandb_entity: your-username
+reward_funcs:
+- mcq_accuracy
+- format
+- tag_count
+reward_weights:
+- 1.0
+- 0.25
+- 0.25
+save_strategy: "steps"
+save_steps: 100
+save_total_limit: 3
+seed: 42
+warmup_ratio: 0.1 
